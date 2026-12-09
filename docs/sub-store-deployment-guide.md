@@ -249,7 +249,7 @@ docker compose logs -f caddy
 
 * **通用垃圾节点过滤正则**：
   ```regex
-  剩余流量|套餐到期|过期时间|官网|距离下次|重置|到期|流量|通知|群组|邀请|网址|失联|续费|测试|Traffic|Expire|Reset
+  剩余流量|套餐到期|过期时间|官网|距离下次|重置|到期|流量|通知|群组|邀请|网址|失联|续费|测试|过滤掉|Traffic|Expire|Reset
   ```
 * **分别点击 3 个订阅右侧的「预览」**：确认每一路都能正确解析出节点且已带前缀 `[自建] `、`[FS] `、`[SSR] `。
 * **重点检查 `MyVPS` 预览**：切到 `ClashMeta` 视角确认 VLESS 节点包含 `flow: xtls-rprx-vision`、`udp: true`、`packet-encoding: xudp`、`reality-opts`；Hysteria2 节点包含 `sni`、`skip-cert-verify` 或 `fingerprint`（若 URI 转换缺失 `udp`/`xudp`，可直接在 `MyVPS` 中贴 Clash YAML 节点片段）。
@@ -268,8 +268,8 @@ docker compose logs -f caddy
 # 1. 验证 Mihomo 节点输出（应返回 200 且含 proxies: 以及 [自建]/[FS]/[SSR] 节点）
 curl.exe -sS "https://sub.<你的域名><SECRET_PATH>/download/collection/AllNodes?target=ClashMeta" | Select-Object -First 40
 
-# 2. 验证小火箭节点输出（应返回 200 且为 Base64 字符串；10 分钟内二次拉取会直接命中防连点冷却，不额外消耗机场次数）
-curl.exe -sS "https://sub.<你的域名><SECRET_PATH>/download/collection/AllNodes?target=Shadowrocket" | Select-Object -First 5
+# 2. 验证小火箭节点输出（应返回 200 且为 Shadowrocket 兼容节点列表；10 分钟内二次拉取直接命中防连点冷却，不额外消耗机场次数）
+curl.exe -sS "https://sub.<你的域名><SECRET_PATH>/download/collection/AllNodes?target=Shadowrocket" | Select-Object -First 15
 ```
 * **故障回退实测（必做）**：首次拉取成功生成快照后，临时把 `SSRSub` 的远程链接改成一个无效地址并加 `?noCache=true` 触发一次刷新，确认输出中顶部出现 `⚠️ [SSR] 刷新失败-沿用MM-DD HH:mm缓存` 且原有 `[SSR]` 节点全部保留，测完把 `SSRSub` 链接改回原样！
 

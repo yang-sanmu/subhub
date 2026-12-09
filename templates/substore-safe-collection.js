@@ -66,6 +66,7 @@ function makeNoticeNode(text) {
 async function operator(proxies = [], targetPlatform, context) {
   const forceRefresh =
     Boolean($arguments?.force) ||
+    Boolean($options?.noCache) ||
     Boolean($options?._req?.query?.noCache) ||
     Boolean($options?._req?.query?.force);
 

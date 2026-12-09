@@ -12,7 +12,6 @@ ipv6: false
 unified-delay: true
 tcp-concurrent: true
 find-process-mode: strict
-global-client-fingerprint: chrome
 
 profile:
   store-selected: true
@@ -37,6 +36,7 @@ dns:
   listen: 0.0.0.0:1053
   enhanced-mode: fake-ip
   fake-ip-range: 198.18.0.1/16
+  use-hosts: true
   respect-rules: true
   default-nameserver:
     - 223.5.5.5
@@ -59,23 +59,18 @@ dns:
     - "+.msftconnecttest.com"
     - "+.msftncsi.com"
     - "localhost.ptlogin2.qq.com"
-    # 如有公司内网域名，取消下方注释并替换：
-    # - "+.yourcompany.com"
   nameserver-policy:
     "rule-set:private_domain":
       - system
     "rule-set:cn_domain":
       - https://dns.alidns.com/dns-query
       - https://doh.pub/dns-query
-    # 如有公司内网域名，取消下方注释：
-    # "+.yourcompany.com":
-    #   - system
 
 # proxies 将由 Sub-Store 脚本操作实时注入 AllNodes 全部节点
 proxies: []
 
 proxy-groups:
-  # 1. 总入口：日常默认走「故障转移」或手动任选（同时展示 ⚠️ 失败回退提示）
+  # 1. 总入口：日常默认走「故障转移」或手动任选（存在 ⚠️ 失败回退提示时置顶展示）
   - name: "🚀 节点选择"
     type: select
     include-all-proxies: true
@@ -96,8 +91,9 @@ proxy-groups:
       - "⚡ 机场自动"
       - "☁️ FSCloud"
       - "📡 SSRSub"
+      - "🚀 节点选择"
 
-  # 3. 流媒体 / 视频：默认走机场自动测速，节省 AWS EC2 出站流量费
+  # 3. 流媒体与视频：默认走机场自动测速，既解锁流媒体又节省 AWS EC2 出站流量费
   - name: "🎬 流媒体与视频"
     type: select
     proxies:
@@ -105,27 +101,69 @@ proxy-groups:
       - "☁️ FSCloud"
       - "📡 SSRSub"
       - "🚀 自建专线"
+      - "🚀 节点选择"
 
-  # 4. 自建节点池（自动匹配 [自建] 前缀，加减 VPS 零改模板）
+  # 4. 电报信息
+  - name: "📲 电报信息"
+    type: select
+    proxies:
+      - "🚀 节点选择"
+      - "🚀 自建专线"
+      - "⚡ 机场自动"
+      - "☁️ FSCloud"
+      - "📡 SSRSub"
+
+  # 5. 微软服务（国内服务已直连；海外/通用默认直连，需要时可一键切代理）
+  - name: "Ⓜ️ 微软服务"
+    type: select
+    proxies:
+      - DIRECT
+      - "🚀 节点选择"
+      - "🚀 自建专线"
+      - "⚡ 机场自动"
+
+  # 6. 苹果服务（国内 App Store 已直连；海外/通用默认直连，需要时可一键切代理）
+  - name: "🍎 苹果服务"
+    type: select
+    proxies:
+      - DIRECT
+      - "🚀 节点选择"
+      - "🚀 自建专线"
+      - "⚡ 机场自动"
+
+  # 7. 广告拦截（误杀时可一键切回 DIRECT）
+  - name: "🚫 广告拦截"
+    type: select
+    proxies:
+      - REJECT
+      - DIRECT
+
+  # 8. 住宅中转前置（支撑 dialer-proxy 链式代理，自动排除住宅自身与 ⚠️ 提示项防循环）
+  - name: "✈️ 住宅中转前置"
+    type: select
+    include-all-proxies: true
+    exclude-filter: "⚠️|住宅"
+
+  # 9. 自建节点池（自动匹配 [自建] 前缀，加减 VPS 零改模板）
   - name: "🚀 自建专线"
     type: select
     include-all-proxies: true
     filter: "(?i)\\[自建\\]"
     exclude-filter: "⚠️"
 
-  # 5. FSCloud 节点池（含 ⚠️ 提示可见）
+  # 10. FSCloud 节点池（保留 ⚠️ 提示可见）
   - name: "☁️ FSCloud"
     type: select
     include-all-proxies: true
     filter: "(?i)\\[FS\\]"
 
-  # 6. SSRSub 节点池（含 ⚠️ 提示可见）
+  # 11. SSRSub 节点池（保留 ⚠️ 提示可见）
   - name: "📡 SSRSub"
     type: select
     include-all-proxies: true
     filter: "(?i)\\[SSR\\]"
 
-  # 7. 双机场自动延迟优选（排除 ⚠️ 提示项，避免对 127.0.0.1:1 测速）
+  # 12. 双机场自动延迟优选（排除 ⚠️ 提示项，避免对 127.0.0.1:1 测速）
   - name: "⚡ 机场自动"
     type: url-test
     url: "https://www.gstatic.com/generate_204"
@@ -135,7 +173,7 @@ proxy-groups:
     filter: "(?i)\\[(FS|SSR)\\]"
     exclude-filter: "⚠️"
 
-  # 8. 高可用故障转移（自建挂了自动切机场，机场挂了回自建）
+  # 13. 高可用故障转移（自建挂了自动切机场，机场挂了回自建）
   - name: "🛡️ 故障转移"
     type: fallback
     url: "https://www.gstatic.com/generate_204"
@@ -144,7 +182,7 @@ proxy-groups:
       - "🚀 自建专线"
       - "⚡ 机场自动"
 
-  # 9. 漏网之鱼（默认走代理，防未知 UDP/流量回落直连泄露）
+  # 14. 漏网之鱼（默认走代理，防未知 UDP/流量回落直连泄露）
   - name: "🐟 漏网之鱼"
     type: select
     proxies:
@@ -164,6 +202,9 @@ rule-providers:
   private_ip:
     <<: *ip
     url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/private.mrs"
+  ads_domain:
+    <<: *domain
+    url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/category-ads-all.mrs"
   ai_domain:
     <<: *domain
     url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/category-ai-!cn.mrs"
@@ -176,15 +217,33 @@ rule-providers:
   disney_domain:
     <<: *domain
     url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/disney.mrs"
-  google_domain:
+  tiktok_domain:
     <<: *domain
-    url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/google.mrs"
+    url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/tiktok.mrs"
   telegram_domain:
     <<: *domain
     url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/telegram.mrs"
   telegram_ip:
     <<: *ip
     url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/telegram.mrs"
+  google_domain:
+    <<: *domain
+    url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/google.mrs"
+  microsoft_cn_domain:
+    <<: *domain
+    url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/microsoft@cn.mrs"
+  microsoft_domain:
+    <<: *domain
+    url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/microsoft.mrs"
+  apple_cn_domain:
+    <<: *domain
+    url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/apple-cn.mrs"
+  apple_domain:
+    <<: *domain
+    url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/apple.mrs"
+  steam_cn_domain:
+    <<: *domain
+    url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/steam@cn.mrs"
   cn_domain:
     <<: *domain
     url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/cn.mrs"
@@ -196,15 +255,24 @@ rule-providers:
     url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/geolocation-!cn.mrs"
 
 rules:
-  # 0. 防止订阅域名死循环（部署时请替换为你的真实域名；若该域名在国内直连受阻，可删除此条改走代理）
+  # 0. 防止订阅域名死循环（部署时替换为你的真实域名；若该域名直连受阻可删除此条改走代理）
   - DOMAIN,sub.example.com,DIRECT
 
-  # 1. 公司内网直连（如有需要取消注释）
-  # - DOMAIN-SUFFIX,yourcompany.com,DIRECT
-
-  # 2. 局域网与私有地址直连
+  # 1. 局域网与公司内网私有 IP 段全量直连（no-resolve 避免对纯 IP 触发无谓 DNS 解析）
   - RULE-SET,private_domain,DIRECT
+  - IP-CIDR,127.0.0.0/8,DIRECT,no-resolve
+  - IP-CIDR,10.0.0.0/8,DIRECT,no-resolve
+  - IP-CIDR,172.16.0.0/12,DIRECT,no-resolve
+  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+  - IP-CIDR,100.64.0.0/10,DIRECT,no-resolve
+  - IP-CIDR,169.254.0.0/16,DIRECT,no-resolve
+  - IP-CIDR6,::1/128,DIRECT,no-resolve
+  - IP-CIDR6,fc00::/7,DIRECT,no-resolve
+  - IP-CIDR6,fe80::/10,DIRECT,no-resolve
   - RULE-SET,private_ip,DIRECT,no-resolve
+
+  # 2. 广告拦截
+  - RULE-SET,ads_domain,🚫 广告拦截
 
   # 3. AI 服务 → 自建纯净 IP
   - RULE-SET,ai_domain,🤖 AI 专用
@@ -213,16 +281,30 @@ rules:
   - RULE-SET,youtube_domain,🎬 流媒体与视频
   - RULE-SET,netflix_domain,🎬 流媒体与视频
   - RULE-SET,disney_domain,🎬 流媒体与视频
+  - RULE-SET,tiktok_domain,🎬 流媒体与视频
 
-  # 5. 常用海外服务
+  # 5. Telegram
+  - RULE-SET,telegram_domain,📲 电报信息
+  - RULE-SET,telegram_ip,📲 电报信息,no-resolve
+
+  # 6. Google
+  - DOMAIN-SUFFIX,googleapis.cn,🚀 节点选择
+  - DOMAIN-SUFFIX,google.cn,🚀 节点选择
   - RULE-SET,google_domain,🚀 节点选择
-  - RULE-SET,telegram_domain,🚀 节点选择
-  - RULE-SET,telegram_ip,🚀 节点选择,no-resolve
+
+  # 7. Steam / 苹果 / 微软国内优化直连
+  - RULE-SET,steam_cn_domain,DIRECT
+  - RULE-SET,apple_cn_domain,DIRECT
+  - RULE-SET,microsoft_cn_domain,DIRECT
+
+  # 8. 苹果与微软通用服务（默认直连，面板可一键切代理）
+  - RULE-SET,apple_domain,🍎 苹果服务
+  - RULE-SET,microsoft_domain,Ⓜ️ 微软服务
+
+  # 9. 其他海外 & 国内分流
   - RULE-SET,geolocation_not_cn,🚀 节点选择
-
-  # 6. 国内直连
   - RULE-SET,cn_domain,DIRECT
-  - RULE-SET,cn_ip,DIRECT
+  - RULE-SET,cn_ip,DIRECT,no-resolve
 
-  # 7. 兜底
+  # 10. 兜底
   - MATCH,🐟 漏网之鱼
