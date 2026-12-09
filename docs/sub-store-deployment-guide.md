@@ -45,6 +45,8 @@ flowchart LR
    * 电脑 Clash 与安卓 ClashMi 拉取 Sub-Store 的 **Mihomo 完整配置链接**，服务端实时拉取最新 FSCloud / ssrsub 节点并与 `MyVPS` 合并注入 `proxies`，客户端点一次“刷新订阅”即同步更新全部节点与规则；
    * iOS 小火箭拉取同一组合订阅的 `target=Shadowrocket` 输出，节点自动同步，分流由小火箭本地配置规则接管。
 4. **不与同机 Hysteria2 冲突**：Caddy 容器默认仅映射 `TCP 80` 与 `TCP 443`，不映射 `UDP 443`，避免和同机 `UDP 443`（如 Hysteria2）冲突。
+5. **严格手动刷新 + 防机场限流**：服务端与三端客户端均**关闭定时自动刷新**，避免触碰机场每日刷新上限；同时在组合订阅脚本中内置 **10 分钟防连点冷却**，依次刷新电脑 / 安卓 / iOS 三端仅消耗每家机场 **1 次** 额度。
+6. **单源失败保留上次快照 + 顶部可见提示**：若 `FSCloud` 或 `SSRSub` 刷新失败（超时 / 403 / 502 / 空节点），自动保留该源上次成功拉取的节点快照不丢失，并在三端节点列表顶部插入醒目的 `⚠️ [来源] 刷新失败-沿用MM-DD HH:mm缓存` 提示项（该提示项自动排除出延迟测速与故障转移组）。
 
 ---
 
@@ -56,7 +58,7 @@ flowchart LR
 
 ### 本仓库配套文件速查
 * 编排与反代：[`../deploy/docker-compose.yml`](../deploy/docker-compose.yml)、[`../deploy/Caddyfile`](../deploy/Caddyfile)、[`../deploy/.env.example`](../deploy/.env.example)
-* 分流模板与脚本：[`../templates/mihomo-template.yaml`](../templates/mihomo-template.yaml)、[`../templates/substore-inject-nodes.js`](../templates/substore-inject-nodes.js)
+* 分流模板与脚本：[`../templates/mihomo-template.yaml`](../templates/mihomo-template.yaml)、[`../templates/substore-safe-collection.js`](../templates/substore-safe-collection.js)、[`../templates/substore-inject-nodes.js`](../templates/substore-inject-nodes.js)
 * 本地台账模板：[`../state.example.md`](../state.example.md)（本地副本为 `state.local.md`）
 
 ### 阶段总进度总览
@@ -255,25 +257,26 @@ docker compose logs -f caddy
 #### 2.2 新建「组合订阅（Collection）」（订阅 → 组合订阅 → `+`）
 * **名称**：`AllNodes`
 * **显示名称**：`全平台节点合集`
-* **包含的订阅**：按顺序勾选 **`MyVPS`** → **`FSCloud`** → **`SSRSub`**（自建节点置顶）
-* **容错与去重**：
-  * **忽略失败的远程订阅（`ignoreFailedRemoteSub`）**：选择 **`全部忽略`**（确保某一家机场临时抽风不会把整份订阅拉空！）
-  * 可按需启用「处理重名节点 / 节点去重」与流量信息透传。
+* **包含的订阅**：**仅勾选 `MyVPS`**（让 `MyVPS` 作为零限流主干，而 `FSCloud` 与 `SSRSub` 交给下方安全聚合脚本受控拉取，从而实现**失败自动回退上次快照 + 顶部 `⚠️` 提示 + 10 分钟防连点冷却**）
+* **添加脚本操作**：在 `AllNodes` 的节点操作中添加 **「脚本操作 → 脚本（内联代码）」**，完整粘贴本仓库 [`../templates/substore-safe-collection.js`](../templates/substore-safe-collection.js) 并保存。
+  * *如需绕过 10 分钟防连点冷却强制立刻拉取上游*，临时在请求 URL 末尾加 `?noCache=true` 即可。
+* **去重（可选）**：在脚本操作之后再添加一个「处理重名节点 / 节点去重」操作器。
 
-#### 2.3 验证公网 HTTPS 订阅拉取
+#### 2.3 验证公网 HTTPS 订阅拉取与失败回退机制
 在自己电脑终端测试两条公网接口：
 ```powershell
 # 1. 验证 Mihomo 节点输出（应返回 200 且含 proxies: 以及 [自建]/[FS]/[SSR] 节点）
 curl.exe -sS "https://sub.<你的域名><SECRET_PATH>/download/collection/AllNodes?target=ClashMeta" | Select-Object -First 40
 
-# 2. 验证小火箭节点输出（应返回 200 且为 Base64 字符串）
+# 2. 验证小火箭节点输出（应返回 200 且为 Base64 字符串；10 分钟内二次拉取会直接命中防连点冷却，不额外消耗机场次数）
 curl.exe -sS "https://sub.<你的域名><SECRET_PATH>/download/collection/AllNodes?target=Shadowrocket" | Select-Object -First 5
 ```
+* **故障回退实测（必做）**：首次拉取成功生成快照后，临时把 `SSRSub` 的远程链接改成一个无效地址并加 `?noCache=true` 触发一次刷新，确认输出中顶部出现 `⚠️ [SSR] 刷新失败-沿用MM-DD HH:mm缓存` 且原有 `[SSR]` 节点全部保留，测完把 `SSRSub` 链接改回原样！
 
 ### 本阶段验收标准（Definition of Done）
 - [ ] `MyVPS`、`FSCloud`、`SSRSub` 三路单条订阅均能在后台正常预览；
 - [ ] `AllNodes` 组合订阅包含全部三类带前缀节点，且已剔除无用信息节点；
-- [ ] 已启用「忽略失败的远程订阅」；
+- [ ] `AllNodes` 已挂载 `substore-safe-collection.js`，并完成一次模拟失败测试（确认失败时保留上次节点并显示 `⚠️` 提示）；
 - [ ] 公网 HTTPS 拉取 `?target=ClashMeta` 与 `?target=Shadowrocket` 均返回 `200` 且 VLESS-Reality / Hysteria2 参数完整。
 
 #### 阶段 2 → 阶段 3 跨窗口交接提示词
@@ -353,18 +356,18 @@ curl.exe -sS "https://sub.<你的域名><SECRET_PATH>/download/collection/AllNod
 3. **关键设置**：
    * 「设置 → Clash 设置」中**关闭「DNS 覆写」**；
    * 安装并开启 **「服务模式」** → 开启 **「TUN 模式」**（或使用系统代理）；
-   * 设置「更新间隔」为 `720`（每 12 小时自动刷新，也支持随时手动点刷新）。
+   * **关闭自动刷新**：右键订阅 → 编辑信息 → 「更新间隔」留空或设为 `0`（仅手动点击刷新，避免触碰机场每日刷新上限）。
 
 #### 4.2 安卓端（ClashMi）
 1. **导入配置**：配置（Profiles）→ `+` → 从 URL 导入，粘贴 `.../api/file/MihomoAll`；
 2. **关键设置**：
-   * 启用该配置并开启 VPN / TUN 开关，设置自动更新间隔（12h / 24h）；
+   * 启用该配置并开启 VPN / TUN 开关；**关闭定时自动更新**（仅手动点击刷新）；
    * 首次启用等待 5~10 秒让内核拉取 `.mrs` 规则集缓存（如拉取慢，可临时切「全局模式」走节点拉完 `.mrs` 后切回「规则模式」）；
    * 在「代理」页确认全部策略组与三路节点显示正常、延迟测速通过。
 
 #### 4.3 iOS 端（Shadowrocket 小火箭）
 1. **导入节点订阅**：右上角 `+` → 类型选 **`Subscribe`** → URL 粘贴 `.../download/collection/AllNodes?target=Shadowrocket` → 备注填 `全聚合节点` → 保存；
-2. **自动更新**：底部「设置 → 订阅」开启 **「打开时更新」**；
+2. **关闭自动刷新**：底部「设置 → 订阅」**务必关闭「打开时更新」与「后台更新」**，日常改为手动左滑刷新（且因服务端带 10 分钟冷却，电脑刷完后顺手刷手机不额外消耗机场次数）；
 3. **分流规则配置**：首页「全局路由」选 **「配置（Config）」**，配合本地 `.conf` 分流规则（建议将 AI 规则指向 `[自建]` 节点，日常流量走延迟优选或机场组）；
 4. **防泄露与协议核对**：
    * 「设置 → UDP」开启 **「启用转发」**；
@@ -393,7 +396,7 @@ curl.exe -sS "https://sub.<你的域名><SECRET_PATH>/download/collection/AllNod
 1. 电脑开隧道：`ssh -N -L 3001:127.0.0.1:3001 <USER>@<VPS_IP>`
 2. 浏览器进后台：`http://127.0.0.1:3001/?api=http://127.0.0.1:3001<SECRET_PATH>`
 3. 编辑单条订阅 **`MyVPS`** → 粘贴新节点链接 / 删除旧节点 → 保存 → 关掉 SSH 隧道；
-4. 三端随时点「刷新订阅」（或等定时刷新），全端自动同步。
+4. 需要同步时，在电脑 / 安卓 / iOS 手动点一次「刷新订阅」即可（10 分钟内三端依次手动刷新仅消耗机场 1 次额度）。
 
 ### 5.2 数据备份（3 分钟换机无损恢复）
 * **方式 A（推荐・Sub-Store 内置私有 Gist 同步）**：

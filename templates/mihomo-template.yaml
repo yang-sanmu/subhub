@@ -75,9 +75,11 @@ dns:
 proxies: []
 
 proxy-groups:
-  # 1. 总入口：日常默认走「故障转移」或手动任选
+  # 1. 总入口：日常默认走「故障转移」或手动任选（同时展示 ⚠️ 失败回退提示）
   - name: "🚀 节点选择"
     type: select
+    include-all-proxies: true
+    filter: "⚠️"
     proxies:
       - "🛡️ 故障转移"
       - "🚀 自建专线"
@@ -109,20 +111,21 @@ proxy-groups:
     type: select
     include-all-proxies: true
     filter: "(?i)\\[自建\\]"
+    exclude-filter: "⚠️"
 
-  # 5. FSCloud 节点池
+  # 5. FSCloud 节点池（含 ⚠️ 提示可见）
   - name: "☁️ FSCloud"
     type: select
     include-all-proxies: true
     filter: "(?i)\\[FS\\]"
 
-  # 6. SSRSub 节点池
+  # 6. SSRSub 节点池（含 ⚠️ 提示可见）
   - name: "📡 SSRSub"
     type: select
     include-all-proxies: true
     filter: "(?i)\\[SSR\\]"
 
-  # 7. 双机场自动延迟优选
+  # 7. 双机场自动延迟优选（排除 ⚠️ 提示项，避免对 127.0.0.1:1 测速）
   - name: "⚡ 机场自动"
     type: url-test
     url: "https://www.gstatic.com/generate_204"
@@ -130,6 +133,7 @@ proxy-groups:
     tolerance: 80
     include-all-proxies: true
     filter: "(?i)\\[(FS|SSR)\\]"
+    exclude-filter: "⚠️"
 
   # 8. 高可用故障转移（自建挂了自动切机场，机场挂了回自建）
   - name: "🛡️ 故障转移"

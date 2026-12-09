@@ -17,16 +17,25 @@ if (proxies.length === 0) {
 const config = ProxyUtils.yaml.safeLoad($content);
 config.proxies = proxies;
 
-// 容错：若某个来源临时 0 节点，避免对应正则过滤组成为空组导致 Mihomo 加载报错
-const hasSelf = proxies.some((p) => /\[自建\]/i.test(p.name));
+// 容错：若某个来源临时 0 有效节点，避免对应正则过滤组成为空组导致 Mihomo 加载报错
+const realProxies = proxies.filter((p) => !p.name.includes("⚠️"));
+const hasSelf = realProxies.some((p) => /\[自建\]/i.test(p.name));
 const hasFS = proxies.some((p) => /\[FS\]/i.test(p.name));
 const hasSSR = proxies.some((p) => /\[SSR\]/i.test(p.name));
+const hasRealAirport = realProxies.some((p) => /\[(FS|SSR)\]/i.test(p.name));
+const hasNotice = proxies.some((p) => p.name.includes("⚠️"));
 
 config["proxy-groups"] = config["proxy-groups"].map((g) => {
+  if (g.name === "🚀 节点选择" && !hasNotice) {
+    const { "include-all-proxies": _inc, filter: _flt, ...rest } = g;
+    return rest;
+  }
   if (g.name === "🚀 自建专线" && !hasSelf) return { ...g, proxies: ["DIRECT"] };
   if (g.name === "☁️ FSCloud" && !hasFS) return { ...g, proxies: ["DIRECT"] };
   if (g.name === "📡 SSRSub" && !hasSSR) return { ...g, proxies: ["DIRECT"] };
-  if (g.name === "⚡ 机场自动" && !hasFS && !hasSSR) return { ...g, proxies: ["🚀 自建专线"] };
+  if (g.name === "⚡ 机场自动" && !hasRealAirport) {
+    return { name: g.name, type: "select", proxies: ["🚀 自建专线"] };
+  }
   return g;
 });
 

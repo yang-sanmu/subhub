@@ -39,7 +39,7 @@ flowchart LR
 - **自动 HTTPS，零手工证书**：Caddy 自动申请并续期 Let's Encrypt TLS 证书，且默认关闭 `UDP 443`（HTTP/3），避免与同机 Hysteria2 冲突。
 - **后台零公网暴露**：Sub-Store 仅绑定 `127.0.0.1:3001`，Caddy 仅白名单放行订阅拉取接口，其余路径全部返回 `404`；管理后台通过 `ssh -L` 本地隧道访问。
 - **单次点击联动刷新**：Clash / ClashMi 拉取完整 Mihomo YAML，服务端实时拉取上游机场并注入自建节点，点一次「刷新订阅」即同步更新全部节点与规则。
-- **高可用与精细分流**：单机场故障自动忽略容错；AI 服务优先走自建纯净 IP，流媒体走机场省流量，支持故障自动切换与防 DNS/UDP/IPv6 泄露。
+- **防限流手动刷新 + 失败自动回退快照**：全链路关闭定时自动刷新（避免触发机场每日刷新次数限制），内置 10 分钟防多端连点冷却（三端依次刷新仅消耗机场 1 次额度）；任一机场拉取失败时自动保留其上次缓存节点，并在三端节点列表顶部插入醒目的 `⚠️` 提示项。
 - **多窗口防失忆实施手册**：完整 6 阶段步骤、验收标准与跨窗口交接提示词，详见 [`docs/sub-store-deployment-guide.md`](./docs/sub-store-deployment-guide.md)。
 
 ## 目录结构
@@ -58,6 +58,7 @@ subhub/
 │   └── .env.example                       # 环境变量示例
 └── templates/
     ├── mihomo-template.yaml               # 兼容桌面 Clash 与安卓 ClashMi 的 Mihomo 分流模板
+    ├── substore-safe-collection.js        # 组合订阅安全聚合脚本（失败保留上次快照 + 顶部提示 + 10 分钟防连点冷却）
     └── substore-inject-nodes.js           # Sub-Store 文件管理内联节点注入脚本
 ```
 
