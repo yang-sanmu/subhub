@@ -33,13 +33,8 @@ async function operator(input, targetPlatform, context) {
   const hasFS = proxies.some((p) => /\[FS\]/i.test(p.name));
   const hasSSR = proxies.some((p) => /\[SSR\]/i.test(p.name));
   const hasRealAirport = realProxies.some((p) => /\[(FS|SSR)\]/i.test(p.name));
-  const hasNotice = proxies.some((p) => p.name.includes("⚠️"));
 
   config["proxy-groups"] = config["proxy-groups"].map((g) => {
-    if (g.name === "🚀 节点选择" && !hasNotice) {
-      const { "include-all-proxies": _inc, filter: _flt, ...rest } = g;
-      return rest;
-    }
     if (g.name === "🚀 自建专线" && !hasSelf) {
       return { name: g.name, type: "select", proxies: ["DIRECT"] };
     }

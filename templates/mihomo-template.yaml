@@ -70,11 +70,10 @@ dns:
 proxies: []
 
 proxy-groups:
-  # 1. 总入口：日常默认走「故障转移」或手动任选（存在 ⚠️ 失败回退提示时置顶展示）
+  # 1. 总入口：顶部放策略组快捷入口，下方默认展开全部节点（存在 ⚠️ 失败提示时排在节点最前）
   - name: "🚀 节点选择"
     type: select
     include-all-proxies: true
-    filter: "⚠️"
     proxies:
       - "🛡️ 故障转移"
       - "🚀 自建专线"
