@@ -1,0 +1,27 @@
+{
+    # 禁用 HTTP/3 (UDP 443)，保证与同机 UDP 代理服务完全隔离
+    servers {
+        protocols h1 h2
+    }
+}
+
+{$SUB_DOMAIN} {
+    header {
+        X-Robots-Tag "noindex, nofollow, noarchive"
+        -Server
+    }
+
+    # 仅放行订阅下载、文件输出与分享链接；后台管理 UI 与 /api/subs 等管理接口全部阻断
+    @public_sub {
+        path {$SECRET_PATH}/download/* {$SECRET_PATH}/api/file/* {$SECRET_PATH}/share/*
+    }
+
+    handle @public_sub {
+        reverse_proxy sub-store:3001
+    }
+
+    # 其余所有路径（包括域名根目录 / 与管理 API）一律 404
+    handle {
+        respond 404
+    }
+}

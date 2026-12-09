@@ -1,0 +1,33 @@
+// Sub-Store「文件管理 -> 脚本操作（内联脚本）」
+// 作用：实时拉取组合订阅 AllNodes 并转换为 ClashMeta 格式，直接注入当前 Mihomo YAML 模板的 proxies 字段。
+
+const rawYaml = await produceArtifact({
+  type: "collection",
+  name: "AllNodes",
+  platform: "ClashMeta",
+});
+
+const parsedNodes = ProxyUtils.yaml.safeLoad(rawYaml);
+const proxies = Array.isArray(parsedNodes?.proxies) ? parsedNodes.proxies : [];
+
+if (proxies.length === 0) {
+  throw new Error("AllNodes 返回节点为空，已中止覆写以保护客户端原配置");
+}
+
+const config = ProxyUtils.yaml.safeLoad($content);
+config.proxies = proxies;
+
+// 容错：若某个来源临时 0 节点，避免对应正则过滤组成为空组导致 Mihomo 加载报错
+const hasSelf = proxies.some((p) => /\[自建\]/i.test(p.name));
+const hasFS = proxies.some((p) => /\[FS\]/i.test(p.name));
+const hasSSR = proxies.some((p) => /\[SSR\]/i.test(p.name));
+
+config["proxy-groups"] = config["proxy-groups"].map((g) => {
+  if (g.name === "🚀 自建专线" && !hasSelf) return { ...g, proxies: ["DIRECT"] };
+  if (g.name === "☁️ FSCloud" && !hasFS) return { ...g, proxies: ["DIRECT"] };
+  if (g.name === "📡 SSRSub" && !hasSSR) return { ...g, proxies: ["DIRECT"] };
+  if (g.name === "⚡ 机场自动" && !hasFS && !hasSSR) return { ...g, proxies: ["🚀 自建专线"] };
+  return g;
+});
+
+$content = ProxyUtils.yaml.safeDump(config);

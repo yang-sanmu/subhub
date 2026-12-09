@@ -1,0 +1,31 @@
+# Secrets & local runtime state (NEVER commit to public repo)
+.env
+.env.*
+!.env.example
+*.local.md
+*.local.yaml
+*.local.yml
+*.local.json
+*.local.txt
+
+# Keys & certificates
+*.pem
+*.key
+*.crt
+*.cer
+*.p12
+*.pfx
+
+# Sub-Store runtime data & backups
+data/
+sub-store.json
+secrets/
+backups/
+*.bak
+*.log
+
+# OS / Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
