@@ -138,32 +138,26 @@ proxy-groups:
       - REJECT
       - DIRECT
 
-  # 8. 住宅中转前置（支撑 dialer-proxy 链式代理，自动排除住宅自身与 ⚠️ 提示项防循环）
-  - name: "✈️ 住宅中转前置"
-    type: select
-    include-all-proxies: true
-    exclude-filter: "⚠️|住宅"
-
-  # 9. 自建节点池（自动匹配 [自建] 前缀，加减 VPS 零改模板）
+  # 8. 自建节点池（自动匹配 [自建] 前缀，加减 VPS 零改模板）
   - name: "🚀 自建专线"
     type: select
     include-all-proxies: true
     filter: "(?i)\\[自建\\]"
     exclude-filter: "⚠️"
 
-  # 10. FSCloud 节点池（保留 ⚠️ 提示可见）
+  # 9. FSCloud 节点池（保留 ⚠️ 提示可见）
   - name: "☁️ FSCloud"
     type: select
     include-all-proxies: true
     filter: "(?i)\\[FS\\]"
 
-  # 11. SSRSub 节点池（保留 ⚠️ 提示可见）
+  # 10. SSRSub 节点池（保留 ⚠️ 提示可见）
   - name: "📡 SSRSub"
     type: select
     include-all-proxies: true
     filter: "(?i)\\[SSR\\]"
 
-  # 12. 双机场自动延迟优选（排除 ⚠️ 提示项，避免对 127.0.0.1:1 测速）
+  # 11. 双机场自动延迟优选（排除 ⚠️ 提示项，避免对 127.0.0.1:1 测速）
   - name: "⚡ 机场自动"
     type: url-test
     url: "https://www.gstatic.com/generate_204"
@@ -173,7 +167,7 @@ proxy-groups:
     filter: "(?i)\\[(FS|SSR)\\]"
     exclude-filter: "⚠️"
 
-  # 13. 高可用故障转移（自建挂了自动切机场，机场挂了回自建）
+  # 12. 高可用故障转移（自建挂了自动切机场，机场挂了回自建）
   - name: "🛡️ 故障转移"
     type: fallback
     url: "https://www.gstatic.com/generate_204"
@@ -182,7 +176,7 @@ proxy-groups:
       - "🚀 自建专线"
       - "⚡ 机场自动"
 
-  # 14. 漏网之鱼（默认走代理，防未知 UDP/流量回落直连泄露）
+  # 13. 漏网之鱼（默认走代理，防未知 UDP/流量回落直连泄露）
   - name: "🐟 漏网之鱼"
     type: select
     proxies:
