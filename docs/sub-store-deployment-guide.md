@@ -296,7 +296,7 @@ curl.exe -sS "https://sub.<你的域名><SECRET_PATH>/download/collection/AllNod
 在 Sub-Store「文件管理」中创建完整 Mihomo 配置 `MihomoAll`，实现**客户端点击一次「刷新订阅」，服务端即实时拉取最新 `AllNodes`（含双机场刷新）并内嵌进完整分流配置返回**。
 
 ### 分流规则两条路线
-* **路线 A（推荐・默认提供完整文件）**：直接使用本仓库 [`../templates/mihomo-template.yaml`](../templates/mihomo-template.yaml)（19 个 MetaCubeX 官方 `.mrs` 二进制规则集，兼顾桌面 Clash Verge Rev 与安卓 ClashMi，含 AI 自建、流媒体走机场、电报、微软/苹果国内直连、广告拦截、全量私有内网 IP 直连及零泄露 DoH DNS）。
+* **路线 A（推荐・默认提供完整文件）**：直接使用本仓库 [`../templates/mihomo-template.yaml`](../templates/mihomo-template.yaml)（20 个 MetaCubeX 官方 `.mrs` 规则集，兼顾桌面 Clash Verge Rev 与安卓 ClashMi，含 AI 自建、流媒体走机场、电报、GitHub 代理优先、微软/苹果国内直连、广告拦截、全量私有内网 IP 直连及零泄露 DoH DNS）。
 * **路线 B（照抄 FSCloud / ssrsub 规则）**：如希望完全沿用 FSCloud 的分流规则，可将其 `rules:` 段提取替换到模板中并对齐策略组名称，或由脚本动态拉取 FSCloud YAML 做底板再覆盖安全 DNS 与策略组。
 
 ### 执行步骤（路线 A 标准落地）
@@ -344,7 +344,7 @@ Caddy 已在 `/<SECRET_PATH>/sub` 按客户端 `User-Agent` 自动识别分发�
 ```text
 https://sub.<你的域名><SECRET_PATH>/sub
 ```
-* **电脑 Clash Verge Rev / 安卓 ClashMi** 请求该链接 → 自动返回完整的 `MihomoAll`（全部节点 + 13 策略组 + 19 个 `.mrs` 规则集 + 零泄露 DNS）；
+* **电脑 Clash Verge Rev / 安卓 ClashMi** 请求该链接 → 自动返回完整的 `MihomoAll`（全部节点 + 13 策略组 + 20 个 `.mrs` 规则集 + 零泄露 DNS）；
 * **iOS 小火箭（Shadowrocket）** 请求同一链接 → 自动识别 `Shadowrocket` UA 并返回适配小火箭的节点订阅。
 
 *(如遇旧版小火箭不兼容 YAML 节点订阅，可单独改用显式备用链接：`https://sub.<你的域名><SECRET_PATH>/download/collection/AllNodes?target=V2Ray`)*

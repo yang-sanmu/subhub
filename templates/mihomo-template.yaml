@@ -222,6 +222,9 @@ rule-providers:
   google_domain:
     <<: *domain
     url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/google.mrs"
+  github_domain:
+    <<: *domain
+    url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/github.mrs"
   microsoft_cn_domain:
     <<: *domain
     url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/microsoft@cn.mrs"
@@ -280,10 +283,11 @@ rules:
   - RULE-SET,telegram_domain,📲 电报信息
   - RULE-SET,telegram_ip,📲 电报信息,no-resolve
 
-  # 6. Google
+  # 6. Google & GitHub（GitHub 须排在微软规则之前，避免被 geosite/microsoft 误判直连）
   - DOMAIN-SUFFIX,googleapis.cn,🚀 节点选择
   - DOMAIN-SUFFIX,google.cn,🚀 节点选择
   - RULE-SET,google_domain,🚀 节点选择
+  - RULE-SET,github_domain,🚀 节点选择
 
   # 7. Steam / 苹果 / 微软国内优化直连
   - RULE-SET,steam_cn_domain,DIRECT
