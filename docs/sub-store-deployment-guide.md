@@ -204,8 +204,9 @@ docker compose logs -f caddy
 | 现象 | 原因 | 处理方式 |
 | :--- | :--- | :--- |
 | Caddy 报 ACME challenge failed | `TCP 80` 未放行、DNS 未生效或开了 Cloudflare 小黄云 | 核对云安全组 `TCP 80`、`nslookup` 结果与 DNS 灰云，再 `docker compose restart caddy` |
+| 后台弹窗 `403 Forbidden: CORS origin not allowed` | Sub-Store 默认 CORS 白名单不含本地隧道地址 | 确认 `docker-compose.yml` 已设 `SUB_STORE_CORS_ALLOWED_ORIGINS=http://127.0.0.1:3001,http://localhost:3001` 并重建 `sub-store` 容器 |
 | 浏览器提示连接后端失败 | `?api=` 里的 `<SECRET_PATH>` 少写了开头 `/` 或与 `.env` 不一致 | 核对 `/opt/sub-store/.env` 中的 `SECRET_PATH` |
-| `sub-store` 启动报权限拒绝 | `./data` 目录权限不足 | 检查 `/opt/sub-store/data` 归属或 `chmod` 权限后重启容器 |
+| `sub-store` 启动报权限拒绝 | `./data` 目录权限不足 | 检查 `/opt/sub-store/data` 归属或权限（推荐 `chmod 700 /opt/sub-store/data`）后重启容器 |
 
 ### 本阶段验收标准（Definition of Done）
 - [ ] `docker compose ps` 显示 `sub-store` 与 `sub-caddy` 均为 `Up`；
@@ -295,7 +296,7 @@ curl.exe -sS "https://sub.<你的域名><SECRET_PATH>/download/collection/AllNod
 在 Sub-Store「文件管理」中创建完整 Mihomo 配置 `MihomoAll`，实现**客户端点击一次「刷新订阅」，服务端即实时拉取最新 `AllNodes`（含双机场刷新）并内嵌进完整分流配置返回**。
 
 ### 分流规则两条路线
-* **路线 A（推荐・默认提供完整文件）**：直接使用本仓库 [`../templates/mihomo-template.yaml`](../templates/mihomo-template.yaml)（MetaCubeX 官方 `.mrs` 二进制规则集，兼顾桌面 Clash Verge Rev 与安卓 ClashMi，AI 优先自建、流媒体走机场、零泄露 DNS）。
+* **路线 A（推荐・默认提供完整文件）**：直接使用本仓库 [`../templates/mihomo-template.yaml`](../templates/mihomo-template.yaml)（19 个 MetaCubeX 官方 `.mrs` 二进制规则集，兼顾桌面 Clash Verge Rev 与安卓 ClashMi，含 AI 自建、流媒体走机场、电报、微软/苹果国内直连、广告拦截、住宅中转前置、全量私有内网 IP 直连及零泄露 DoH DNS）。
 * **路线 B（照抄 FSCloud / ssrsub 规则）**：如希望完全沿用 FSCloud 的分流规则，可将其 `rules:` 段提取替换到模板中并对齐策略组名称，或由脚本动态拉取 FSCloud YAML 做底板再覆盖安全 DNS 与策略组。
 
 ### 执行步骤（路线 A 标准落地）
@@ -366,7 +367,7 @@ curl.exe -sS "https://sub.<你的域名><SECRET_PATH>/download/collection/AllNod
    * 在「代理」页确认全部策略组与三路节点显示正常、延迟测速通过。
 
 #### 4.3 iOS 端（Shadowrocket 小火箭）
-1. **导入节点订阅**：右上角 `+` → 类型选 **`Subscribe`** → URL 粘贴 `.../download/collection/AllNodes?target=Shadowrocket` → 备注填 `全聚合节点` → 保存；
+1. **导入节点订阅**：右上角 `+` → 类型选 **`Subscribe`** → URL 粘贴 `.../download/collection/AllNodes?target=Shadowrocket` → 备注填 `全聚合节点` → 保存（*如较旧版本小火箭不识别 YAML 节点订阅，可将末尾改为 `?target=V2Ray` 使用标准 Base64 URI 订阅*）；
 2. **关闭自动刷新**：底部「设置 → 订阅」**务必关闭「打开时更新」与「后台更新」**，日常改为手动左滑刷新（且因服务端带 10 分钟冷却，电脑刷完后顺手刷手机不额外消耗机场次数）；
 3. **分流规则配置**：首页「全局路由」选 **「配置（Config）」**，配合本地 `.conf` 分流规则（建议将 AI 规则指向 `[自建]` 节点，日常流量走延迟优选或机场组）；
 4. **防泄露与协议核对**：

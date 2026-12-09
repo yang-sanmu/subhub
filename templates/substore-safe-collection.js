@@ -130,5 +130,14 @@ async function operator(proxies = [], targetPlatform, context) {
     }
   }
 
-  return [...notices, ...merged];
+  // 自动重名兜底：防止单家机场偶发下发重名节点导致 Mihomo 报错拒绝加载
+  const seenNames = new Map();
+  const deduped = [...notices, ...merged].map((p) => {
+    const base = String(p?.name ?? "Unnamed").trim();
+    const count = (seenNames.get(base) || 0) + 1;
+    seenNames.set(base, count);
+    return count === 1 ? p : { ...p, name: `${base} #${count}` };
+  });
+
+  return deduped;
 }
