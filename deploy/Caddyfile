@@ -14,7 +14,20 @@
 		-X-Powered-By
 	}
 
-	# 仅放行订阅下载与完整配置文件输出；后台管理 UI、/api/subs、/share 等全部阻断
+	# 1. 统一全端通用订阅入口（按 User-Agent 自动分发，与主流机场单链接全端通用体验一致）
+	handle {$SECRET_PATH}/sub {
+		@is_shadowrocket header User-Agent *Shadowrocket*
+		handle @is_shadowrocket {
+			rewrite * {$SECRET_PATH}/download/collection/AllNodes?target=Shadowrocket&{query}
+			reverse_proxy sub-store:3001
+		}
+		handle {
+			rewrite * {$SECRET_PATH}/api/file/MihomoAll
+			reverse_proxy sub-store:3001
+		}
+	}
+
+	# 2. 显式直连接口（保留用于排错或指定 target=V2Ray 等备用格式）
 	@public_sub {
 		path {$SECRET_PATH}/download/* {$SECRET_PATH}/api/file/*
 	}
@@ -23,7 +36,7 @@
 		reverse_proxy sub-store:3001
 	}
 
-	# 其余所有路径（包括域名根目录 / 与所有管理 API）一律 404
+	# 3. 其余所有路径（包括域名根目录 / 与所有管理 API）一律 404
 	handle {
 		respond 404
 	}

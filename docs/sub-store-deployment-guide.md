@@ -339,35 +339,35 @@ curl.exe -sS "https://sub.<你的域名><SECRET_PATH>/download/collection/AllNod
 ### 本阶段目标
 将最终订阅链接分别接入 **电脑 Clash**、**安卓 ClashMi**、**iOS 小火箭**，完成防泄露微调并跑通全链路验收。
 
-### 最终两类订阅链接清单
-* **电脑 Clash & 安卓 ClashMi（完整含分流规则 YAML）**：
-  ```text
-  https://sub.<你的域名><SECRET_PATH>/api/file/MihomoAll
-  ```
-* **iOS 小火箭 Shadowrocket（纯聚合节点订阅）**：
-  ```text
-  https://sub.<你的域名><SECRET_PATH>/download/collection/AllNodes?target=Shadowrocket
-  ```
+### 最终订阅链接（单链接全端通用！）
+Caddy 已在 `/<SECRET_PATH>/sub` 按客户端 `User-Agent` 自动识别分发（与主流机场体验一致）：
+```text
+https://sub.<你的域名><SECRET_PATH>/sub
+```
+* **电脑 Clash Verge Rev / 安卓 ClashMi** 请求该链接 → 自动返回完整的 `MihomoAll`（全部节点 + 14 策略组 + 19 个 `.mrs` 规则集 + 零泄露 DNS）；
+* **iOS 小火箭（Shadowrocket）** 请求同一链接 → 自动识别 `Shadowrocket` UA 并返回适配小火箭的节点订阅。
+
+*(如遇旧版小火箭不兼容 YAML 节点订阅，可单独改用显式备用链接：`https://sub.<你的域名><SECRET_PATH>/download/collection/AllNodes?target=V2Ray`)*
 
 ### 三端接入要点
 
 #### 4.1 电脑端（Clash Verge Rev / Mihomo 客户端）
-1. **导入订阅**：粘贴 `.../api/file/MihomoAll` → 导入并启用；
-2. **清理旧覆写**：如之前给单机场配置过本地 `proxy-providers` 扩展脚本或全局扩展，请**解除/关闭**；
+1. **导入订阅**：粘贴 `https://sub.<你的域名><SECRET_PATH>/sub` → 导入并启用；
+2. **清理旧覆写**：如之前给单机场配置过全局扩展脚本（如向所有订阅注入节点或 `✈️ 住宅中转前置` 策略组的 `Script.js`），请**停用/清空**，或在其开头加防重入判断（否则会报 `duplicate group name`）；
 3. **关键设置**：
    * 「设置 → Clash 设置」中**关闭「DNS 覆写」**；
    * 安装并开启 **「服务模式」** → 开启 **「TUN 模式」**（或使用系统代理）；
    * **关闭自动刷新**：右键订阅 → 编辑信息 → 「更新间隔」留空或设为 `0`（仅手动点击刷新，避免触碰机场每日刷新上限）。
 
 #### 4.2 安卓端（ClashMi）
-1. **导入配置**：配置（Profiles）→ `+` → 从 URL 导入，粘贴 `.../api/file/MihomoAll`；
+1. **导入配置**：配置（Profiles）→ `+` → 从 URL 导入，粘贴同一条 `https://sub.<你的域名><SECRET_PATH>/sub`；
 2. **关键设置**：
    * 启用该配置并开启 VPN / TUN 开关；**关闭定时自动更新**（仅手动点击刷新）；
    * 首次启用等待 5~10 秒让内核拉取 `.mrs` 规则集缓存（如拉取慢，可临时切「全局模式」走节点拉完 `.mrs` 后切回「规则模式」）；
    * 在「代理」页确认全部策略组与三路节点显示正常、延迟测速通过。
 
 #### 4.3 iOS 端（Shadowrocket 小火箭）
-1. **导入节点订阅**：右上角 `+` → 类型选 **`Subscribe`** → URL 粘贴 `.../download/collection/AllNodes?target=Shadowrocket` → 备注填 `全聚合节点` → 保存（*如较旧版本小火箭不识别 YAML 节点订阅，可将末尾改为 `?target=V2Ray` 使用标准 Base64 URI 订阅*）；
+1. **导入节点订阅**：右上角 `+` → 类型选 **`Subscribe`** → URL 粘贴同一条 `https://sub.<你的域名><SECRET_PATH>/sub` → 备注填 `SubHub 全聚合` → 保存（*如较旧版本小火箭不识别 YAML 节点订阅，可改用备用链接 `.../download/collection/AllNodes?target=V2Ray`*）；
 2. **关闭自动刷新**：底部「设置 → 订阅」**务必关闭「打开时更新」与「后台更新」**，日常改为手动左滑刷新（且因服务端带 10 分钟冷却，电脑刷完后顺手刷手机不额外消耗机场次数）；
 3. **分流规则配置**：首页「全局路由」选 **「配置（Config）」**，配合本地 `.conf` 分流规则（建议将 AI 规则指向 `[自建]` 节点，日常流量走延迟优选或机场组）；
 4. **防泄露与协议核对**：

@@ -29,9 +29,9 @@ flowchart LR
     S3 --> SS
     SS --- Caddy
     SSH -. "管理后台 (零公网暴露)" .-> SS
-    Caddy -- "/<SECRET>/api/file/MihomoAll" --> C1
-    Caddy -- "/<SECRET>/api/file/MihomoAll" --> C2
-    Caddy -- "/<SECRET>/download/collection/AllNodes?target=Shadowrocket" --> C3
+    Caddy -- "/<SECRET>/sub (UA自动识别)" --> C1
+    Caddy -- "/<SECRET>/sub (UA自动识别)" --> C2
+    Caddy -- "/<SECRET>/sub (UA自动识别)" --> C3
 ```
 
 ## 核心特性
